@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+<title>BLANKSMITH — Tithes of the Vain</title>
+<link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+<div id="stage">
+  <div id="screen">
+    <canvas id="gl" width="960" height="540" aria-hidden="true"></canvas>
+    <canvas id="game" width="960" height="540" aria-label="Game view"></canvas>
+  </div>
+
+  <!-- Touch controls (mobile) -->
+  <div id="touch" hidden>
+    <div class="stick" id="stick-move"><div class="knob"></div></div>
+    <div class="stick" id="stick-aim"><div class="knob"></div></div>
+    <button class="tbtn" id="tb-draw">DRAW</button>
+    <button class="tbtn" id="tb-braid">BRAID</button>
+    <button class="tbtn" id="tb-vent">VENT</button>
+    <button class="tbtn" id="tb-swap">SWAP</button>
+  </div>
+
+  <!-- DOM overlay UI: real focusable controls for screen readers & keyboard -->
+  <div id="ui" class="ui-root">
+
+    <section id="scr-title" class="screen active">
+      <h1 class="logo">BLANKSMITH</h1>
+      <p class="sub">Tithes of the Vain</p>
+      <nav class="menu">
+        <button data-act="continue" id="btn-continue">Continue Descent</button>
+        <button data-act="new">New Descent</button>
+        <button data-act="ledger">The Ledger</button>
+        <button data-act="codex">Codex</button>
+        <button data-act="settings">Settings</button>
+        <button data-act="help">How to Play</button>
+      </nav>
+      <p class="tiny" id="title-stats"></p>
+    </section>
+
+    <section id="scr-help" class="screen">
+      <h2>How to Play</h2>
+      <div class="scroll">
+        <p class="lede">You are a <b>Blank</b> — a person-shaped hole. You own nothing. Everything you can
+        do, you must first <b>take out of the world</b>.</p>
+        <p class="lede">Click into the world to take the mouse; <kbd>Esc</kbd> gives it back. Where the
+        browser will not let a page capture the pointer, look still works — see below.</p>
+        <table class="keys">
+          <tr><th>Move</th><td><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / arrows / left stick — relative to where you are looking</td></tr>
+          <tr><th>Look</th><td>Mouse / right stick / <kbd>&larr;</kbd><kbd>&rarr;</kbd><kbd>&uarr;</kbd><kbd>&darr;</kbd>.
+            <br><b>If the pointer cannot be captured</b> — in an embedded panel, say — moving the
+            mouse still turns you one-to-one near the middle of the view, and pushing it
+            <i>out toward the edges</i> keeps turning you for as long as you hold it there —
+            chevrons around the crosshair show which way and how fast. So you can always come
+            about, and bringing the cursor back never undoes the turn. The pointer itself is
+            hidden while you play; the crosshair is your reticle.</td></tr>
+          <tr><th>Draw</th><td>Hold <kbd>Left Mouse</kbd> — siphon a virtue out of whatever is under the crosshair.
+            The crosshair opens and names it when there is something to take.
+            It goes into slot <b>I</b>; what was in <b>I</b> slides to <b>II</b>; what was in <b>II</b> is lost.
+            Reach is about thirteen tiles: near things drain quickly, far things take up to
+            two and a half times as long.</td></tr>
+          <tr><th>Braid</th><td><kbd>Right Mouse</kbd> — slot <b>I</b> decides the <i>shape</i> of the act,
+            slot <b>II</b> decides what it <i>does</i>. Order matters.</td></tr>
+          <tr><th>Swap</th><td><kbd>Q</kbd> — trade slot I and II.</td></tr>
+          <tr><th>Vent</th><td><kbd>Space</kbd> — dodge. If you are holding virtues, they blow out of you
+            as a blast and your slots empty.</td></tr>
+          <tr><th>Set</th><td>Hold <kbd>Shift</kbd> + <kbd>Left Mouse</kbd> — push slot <b>II</b>
+            <i>into</i> whatever you are looking at instead of keeping it. Bridge a pit. Fill a Vainling.
+            Weigh down a drifting floor. Rot an enemy from the inside.</td></tr>
+          <tr><th>Pause</th><td><kbd>Esc</kbd></td></tr>
+        </table>
+        <p>The two virtues turning in front of you <i>are</i> your weapon — a Blank has no hands and
+        carries nothing. The left one shapes the act, the right one decides what it does. When one is
+        about to sour it strobes, in the corner of your eye, where you cannot miss it.</p>
+        <p><b>Virtues sour.</b> Everything you hold rots in its slot. A nearly-soured virtue hits far harder
+        but bites you when you use it. A fully soured virtue becomes a Cinder and burns you until you Vent.</p>
+        <p><b>What you take, the world loses.</b> Draw the Heat from a fire and you get a weapon — and a cold,
+        dead room. Draw the Bind from a wall and you get a doorway you cannot close.</p>
+        <p><b>Everything is watching.</b> Repeat a favourite braid and the Vain learns it. Enemies arrive
+        saturated in the virtue you love, wearing its colour, immune to its bite.</p>
+      </div>
+      <nav class="menu"><button data-act="back">Back</button></nav>
+    </section>
+
+    <section id="scr-settings" class="screen">
+      <h2>Settings</h2>
+      <div class="scroll" id="settings-body"></div>
+      <nav class="menu">
+        <button data-act="reset-settings">Restore Defaults</button>
+        <button data-act="back">Back</button>
+      </nav>
+    </section>
+
+    <section id="scr-ledger" class="screen">
+      <h2>The Ledger</h2>
+      <p class="lede">Tithe spent here is spent forever. <span id="tithe-count"></span></p>
+      <div class="scroll" id="ledger-body"></div>
+      <nav class="menu"><button data-act="back">Back</button></nav>
+    </section>
+
+    <section id="scr-codex" class="screen">
+      <h2>Codex</h2>
+      <div class="tabs" id="codex-tabs"></div>
+      <div class="scroll" id="codex-body"></div>
+      <nav class="menu"><button data-act="back">Back</button></nav>
+    </section>
+
+    <section id="scr-pause" class="screen">
+      <h2>Held</h2>
+      <div class="scroll" id="pause-body"></div>
+      <nav class="menu">
+        <button data-act="resume">Resume</button>
+        <button data-act="codex">Codex</button>
+        <button data-act="settings">Settings</button>
+        <button data-act="abandon">Abandon Descent</button>
+      </nav>
+    </section>
+
+    <section id="scr-marks" class="screen">
+      <h2 id="marks-title">Take a Mark</h2>
+      <p class="lede" id="marks-lede"></p>
+      <div class="cards" id="marks-body"></div>
+    </section>
+
+    <section id="scr-end" class="screen">
+      <h2 id="end-title">Unmade</h2>
+      <div class="scroll" id="end-body"></div>
+      <nav class="menu">
+        <button data-act="new">Descend Again</button>
+        <button data-act="title">To Title</button>
+      </nav>
+    </section>
+
+    <div id="toasts" aria-live="polite"></div>
+    <div id="caption" class="caption" aria-live="polite" hidden></div>
+  </div>
+</div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>

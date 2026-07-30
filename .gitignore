@@ -1,0 +1,15 @@
+# Dev screenshot output (serve.mjs writes here when started with SNAP=1)
+shots/
+
+# dist/ is deliberately NOT ignored — dist/blanksmith.html is the game you
+# double-click, and it is the whole point of the build step.
+
+node_modules/
+*.log
+
+# OS / editor cruft
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
