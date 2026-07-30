@@ -37,7 +37,7 @@ at the bottom deletes one virtue *from existence* every time you hurt it.
 ## 2. Run it
 
 **The whole game is in this folder. No install, no dependencies, no build step
-required, ~446 KB.**
+required, ~458 KB.**
 
 Double-click version (works offline, straight from disk):
 
@@ -89,15 +89,37 @@ acceptable outcome in any of them. So look has two modes and picks automatically
 original flat top-down view are both still there as Settings toggles, and flat is
 chosen automatically if WebGL is unavailable. Identical simulation in all three.
 
+**iPhone and iPad** — open the same URL in Safari and it becomes a touch game:
+
+- **Left half of the screen** is a *floating* movement stick that appears wherever
+  your thumb lands, so you never hunt for a fixed pad by feel.
+- **Right half** is drag-to-look, one-to-one, like every mobile shooter.
+- **DRAW / BRAID / VENT / SET / SWAP / pause** sit under the right thumb; a touch
+  that starts on a button belongs to that button, not to the look drag.
+- Add to Home Screen runs it fullscreen with no browser chrome. Safe-area insets
+  keep the buttons clear of the notch and the home indicator, pinch-zoom,
+  double-tap zoom, the press-and-hold menu and pull-to-refresh are all disabled,
+  and `dvh` is used so the URL bar cannot lie about the height.
+- Portrait works but the game is 16:9, so it asks you to turn the device.
+
+There is no pointer lock on iOS at all, which is precisely why the unlocked look
+scheme above exists — on a phone, touch *is* the input, not a fallback.
+
 **Cutscenes** — 15 in-engine scenes, GTA-style: the camera comes off your head,
 runs a rail through the room you are actually standing in, and the Vain talks
-over it. An opening that explains the Tithe, a chapter card and establishing
-shot for each of the seven regions, and an introduction for each of the seven
-bosses. Nothing is pre-rendered — a scene is a list of camera shots and a list
+over it. Nothing is pre-rendered — a scene is a list of camera shots and a list
 of lines played against the same renderer that draws the game, so you can see
-your own body standing in your own cutscene. All of it skippable with any key,
-all of it replayable from the **Story** tab of the Codex, which also keeps the
-script of everything the Vain has said to you.
+your own body standing in your own cutscene. Skippable with any key, replayable
+from the **Story** tab of the Codex, which also keeps the script.
+
+They **teach the game, not just the lore**. The opening establishes the Tithe and
+then says out loud what you actually do: put the crosshair on anything, hold
+fire, the left slot is the shape and the right slot is the effect, they rot so
+spend them, and what you take the room does not get back. Every region chapter
+ends on the rule that will kill you there — *"YOU WILL OVERHEAT. The only way to
+cool down is to drain Ember out of the mill."* Every boss introduction ends on
+what that fight actually wants — *"Repeats do almost nothing. KEEP CHANGING
+BRAIDS and every new one hits for 160%."*
 
 ---
 

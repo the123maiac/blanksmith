@@ -37,6 +37,7 @@ let acc = 0;
 let last = performance.now();
 let fps = 60, fpsAcc = 0, fpsN = 0;
 
+let fsLatch = false;
 let fitW = 0, fitH = 0;
 function fit() {
   const w = Math.max(320, innerWidth), h = Math.max(240, innerHeight);
@@ -214,6 +215,9 @@ function resumeGame() {
 }
 
 function handleGlobalKeys() {
+  if (Input.key('KeyM') && !fsLatch) { fsLatch = true; toggleFullscreen(); }
+  if (!Input.key('KeyM')) fsLatch = false;
+
   // Any input at all skips a cutscene, and that input is then consumed so the
   // skip cannot double as a Vent or a pause.
   if (Cutscene.active()) {
@@ -231,12 +235,42 @@ function handleGlobalKeys() {
   }
 }
 
-/** Pointer lock: entered by clicking into the world, exited by Escape. */
+/**
+ * Pointer lock: entered by clicking into the world, exited by Escape.
+ *
+ * Where the host allows it the mouse is genuinely trapped — no cursor, no edge
+ * of the screen, turn forever. Where it does not (embedded panels, iframes
+ * without `allow="pointer-lock"`, and iOS Safari which has no pointer lock at
+ * all) the unlocked look scheme takes over and this quietly does nothing.
+ */
 function installPointerLock() {
   Input.onUnlock(() => { if (G.mode === 'playing' && Cam.isFPS()) pauseGame(); });
-  document.addEventListener('click', () => {
-    if (G.mode === 'playing' && Cam.isFPS() && !Input.isLocked()) Input.requestLook();
-  });
+  const grab = () => {
+    if (G.mode !== 'playing' || !Cam.isFPS() || Input.isLocked()) return;
+    Input.requestLook();
+  };
+  document.addEventListener('click', grab);
+  // Some browsers drop the lock when the tab loses focus; take it back as soon
+  // as the player interacts again rather than making them hunt for the prompt.
+  document.addEventListener('pointerdown', grab);
+  addEventListener('focus', () => setTimeout(grab, 60));
+}
+
+/**
+ * Fullscreen is opt-in and separate: it makes the mouse trap feel like a real
+ * game, and on iOS "Add to Home Screen" gets the same effect. Bound to F11's
+ * sibling rather than taken automatically, because taking over someone's screen
+ * uninvited is rude.
+ */
+export function toggleFullscreen() {
+  const el = document.documentElement;
+  try {
+    if (document.fullscreenElement || document.webkitFullscreenElement) {
+      (document.exitFullscreen || document.webkitExitFullscreen)?.call(document);
+    } else {
+      (el.requestFullscreen || el.webkitRequestFullscreen)?.call(el);
+    }
+  } catch { /* not permitted here; the game plays windowed just fine */ }
 }
 
 function buildPauseBody() {
@@ -272,6 +306,7 @@ function installCodex() {
     }
     if (id?.startsWith('vol') || id === '*') Audio.applyVolumes();
     if (id === 'camTilt' || id === 'camDist' || id === 'fov' || id === '*') applyCameraSettings();
+    if (id === 'touch' || id === '*') Input.refreshTouch();
     if (id === 'renderer' || id === '*') {
       const want = Settings.get('renderer');
       if (want !== '2d' && !Scene3D.isReady()) use3D = Scene3D.init(glCanvas);

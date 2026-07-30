@@ -1,7 +1,7 @@
 # Technical architecture
 
-*~10,761 lines of ES2022 across 36 modules. No frameworks, no build step required,
-no dependencies, no assets. Total shipped size: **446 KB**, of which 0 bytes are
+*~10,929 lines of ES2022 across 36 modules. No frameworks, no build step required,
+no dependencies, no assets. Total shipped size: **458 KB**, of which 0 bytes are
 images or audio.*
 
 ---
@@ -38,7 +38,7 @@ blanksmith/
 ├── play.bat                Windows one-click launcher
 ├── README.md
 ├── dist/
-│   └── blanksmith.html     single-file build — runs from file://, 446 KB
+│   └── blanksmith.html     single-file build — runs from file://, 458 KB
 ├── docs/                   this documentation set
 └── src/
     ├── main.js             bootstrap, fixed-timestep loop, render, pause, codex wiring
@@ -299,7 +299,7 @@ oscillators/noise ─► per-voice filter+gain ─► musicBus ┐
 | Draw calls | One canvas, batched by tile type; culled to the camera rect |
 | Enemy AI | Direct function dispatch from a definition table, wrapped in try/catch so one bad frame in one creature cannot stop the render |
 | Worst case | Boss + 12 enemies + ~60 zones + 1,400 particles holds 60 fps on integrated graphics |
-| Memory | No streaming, no atlases, no GC churn; the whole game is resident at 446 KB |
+| Memory | No streaming, no atlases, no GC churn; the whole game is resident at 458 KB |
 
 ---
 

@@ -17,9 +17,17 @@ html,body{height:100%;margin:0;background:#07070b;overflow:hidden;
   font-family:var(--font);color:var(--paper);
   -webkit-tap-highlight-color:transparent;
   touch-action:none;
+  overscroll-behavior:none;              /* no pull-to-refresh mid-fight */
+  -webkit-user-select:none;user-select:none;
+  -webkit-touch-callout:none;            /* no iOS press-and-hold menu */
+  -webkit-text-size-adjust:100%;
 }
+/* iOS Safari's URL bar makes 100vh lie; dvh is the honest one. */
+@supports (height: 100dvh) { html,body{height:100dvh} }
 
-#stage{position:fixed;inset:0;display:grid;place-items:center;}
+#stage{position:fixed;inset:0;display:grid;place-items:center;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right)
+          env(safe-area-inset-bottom) env(safe-area-inset-left);}
 /* The world is drawn by WebGL underneath; the HUD, post pass and menus are a
    transparent 2D canvas on top of it. Both are the same virtual 960x540. */
 #screen{position:relative;line-height:0;
@@ -151,18 +159,52 @@ kbd{font:inherit;font-family:var(--mono);font-size:.78em;border:1px solid #3a384
   padding:.35em .9em;font-size:calc(.82rem * var(--ui-scale));letter-spacing:.05em;
   color:#cdc6b7;pointer-events:none;max-width:80vw;text-align:center}
 
-/* touch */
-#touch{position:absolute;inset:0;pointer-events:none}
-#touch .stick{position:absolute;bottom:5%;width:34vmin;height:34vmin;max-width:190px;max-height:190px;
-  border:1px solid rgba(236,228,211,.16);border-radius:50%;pointer-events:auto}
-#stick-move{left:4%} #stick-aim{right:4%}
-#touch .knob{position:absolute;left:50%;top:50%;width:34%;height:34%;transform:translate(-50%,-50%);
-  border-radius:50%;background:rgba(236,228,211,.16)}
-.tbtn{position:absolute;pointer-events:auto;font:inherit;font-size:.7rem;letter-spacing:.1em;
-  background:rgba(20,19,26,.7);color:var(--paper);border:1px solid #3a3846;border-radius:50%;
-  width:15vmin;height:15vmin;max-width:82px;max-height:82px}
-#tb-draw{right:4%;bottom:44%} #tb-braid{right:22%;bottom:44%}
-#tb-vent{right:4%;bottom:62%} #tb-swap{right:22%;bottom:62%}
+/* ---------- touch / mobile ----------
+   The whole layer receives touches (it must, to host the floating stick and the
+   look drag), but it is invisible except for the stick and the buttons. */
+#touch{position:absolute;inset:0;touch-action:none;-webkit-user-select:none;user-select:none;
+  pointer-events:auto;z-index:2}
+body.menu-open #touch{display:none}          /* never eat a menu tap */
+
+/* Floating movement stick: positioned in JS wherever the thumb lands. */
+#touch .stick{position:fixed;width:34vmin;height:34vmin;max-width:170px;max-height:170px;
+  margin-left:-17vmin;margin-top:-17vmin;
+  border:1.5px solid rgba(236,228,211,.22);border-radius:50%;pointer-events:none;
+  backdrop-filter:blur(1px);background:rgba(10,10,14,.18)}
+@media (min-width:900px){#touch .stick{margin-left:-85px;margin-top:-85px}}
+#touch .knob{position:absolute;left:50%;top:50%;width:36%;height:36%;transform:translate(-50%,-50%);
+  border-radius:50%;background:rgba(236,228,211,.3);border:1px solid rgba(236,228,211,.5)}
+
+.tbtn{position:absolute;pointer-events:auto;font:inherit;font-size:.62rem;letter-spacing:.08em;
+  background:rgba(20,19,26,.55);color:var(--paper);border:1.5px solid rgba(236,228,211,.32);
+  border-radius:50%;width:17vmin;height:17vmin;max-width:88px;max-height:88px;
+  display:grid;place-items:center;padding:0;
+  text-shadow:0 1px 2px #000;transition:background .06s,transform .06s}
+.tbtn.tb-big{width:21vmin;height:21vmin;max-width:106px;max-height:106px;font-size:.68rem;
+  border-color:rgba(236,228,211,.5)}
+.tbtn.tb-sm{width:12vmin;height:12vmin;max-width:60px;max-height:60px;font-size:.55rem}
+.tbtn.down{background:rgba(176,48,155,.55);transform:scale(.94)}
+
+/* Right-thumb cluster; left thumb owns the movement half of the screen.
+   Insets respect the notch and the home indicator on iPhone. */
+#tb-draw  {right:calc(3% + env(safe-area-inset-right));  bottom:calc(7% + env(safe-area-inset-bottom))}
+#tb-braid {right:calc(24% + env(safe-area-inset-right)); bottom:calc(17% + env(safe-area-inset-bottom))}
+#tb-vent  {right:calc(5% + env(safe-area-inset-right));  bottom:calc(32% + env(safe-area-inset-bottom))}
+#tb-set   {right:calc(26% + env(safe-area-inset-right)); bottom:calc(42% + env(safe-area-inset-bottom))}
+#tb-swap  {right:calc(3% + env(safe-area-inset-right));  bottom:calc(50% + env(safe-area-inset-bottom))}
+#tb-pause {right:calc(3% + env(safe-area-inset-right));  top:calc(3% + env(safe-area-inset-top)); bottom:auto}
+
+/* Portrait nudge — the game is 16:9 and unplayable-ish standing up. */
+#rotate-hint{position:absolute;inset:0;z-index:5;display:none;
+  flex-direction:column;align-items:center;justify-content:center;gap:.6em;
+  background:rgba(7,7,11,.92);text-align:center;padding:2em;pointer-events:none}
+#rotate-hint p{margin:0;font-size:1.1rem;letter-spacing:.1em}
+/* Gate on the touch layer actually being active rather than on a raw media
+   query, so it is true exactly when it matters — and testable off-device. */
+@media (orientation:portrait){
+  body.touch-on #rotate-hint{display:flex}
+  body.touch-on.menu-open #rotate-hint{display:none}   /* menus read fine upright */
+}
 
 /* accessibility helpers toggled from settings */
 body.no-flash .screen{animation:none}

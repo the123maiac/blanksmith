@@ -135,6 +135,27 @@ turn a full circle, aim precisely, and draw a virtue out of a wall across a room
 camera always returns to first person, and the Story tab lists what has been
 recovered.
 
+### Phase 8f · iOS, and cutscenes that teach
+- **Touch rebuilt for a first-person game.** The old layout was two fixed sticks
+  from the top-down build. Now: left half is a floating movement stick that
+  appears under the thumb, right half is one-to-one drag-to-look, and six action
+  buttons take priority for any touch that starts on them. Touches are tracked by
+  identifier, so moving, looking and firing at once all work.
+- **iPhone/iPad shell.** Home-screen web-app meta, `viewport-fit=cover` plus
+  `env(safe-area-inset-*)` on the button cluster, `100dvh`, and suppression of
+  pinch zoom, double-tap zoom, the callout menu and pull-to-refresh — with menu
+  scroll panes explicitly exempt so they still scroll.
+- **Cutscenes now explain the game.** The opening states the mechanic in plain
+  language after establishing the fiction; every region chapter ends on its
+  systemic pressure; every boss introduction ends on its counter-play.
+- **Mouse trapping** is re-requested on click, on pointerdown and on window
+  focus, so a dropped lock is taken back rather than leaving the player hunting
+  for the prompt. `M` toggles fullscreen.
+
+**Exit test:** at an iPhone-landscape viewport, drag-look turns, the floating
+stick moves, the fire button fires, all six buttons stay on screen and clear of
+the HUD, and the opening reaches its "this is the whole game" line.
+
 ---
 
 ## Part II — a production schedule from here

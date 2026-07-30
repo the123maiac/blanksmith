@@ -2,7 +2,15 @@
 <html lang="en">
 <head>
 <meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, minimum-scale=1, viewport-fit=cover, user-scalable=no" />
+<!-- iOS: let "Add to Home Screen" run it as a real fullscreen app, no browser
+     chrome, dark status bar over the ink background. -->
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="Blanksmith" />
+<meta name="theme-color" content="#07070b" />
+<meta name="color-scheme" content="dark" />
 <title>BLANKSMITH — Tithes of the Vain</title>
 <link rel="stylesheet" href="styles.css" />
 </head>
@@ -13,14 +21,22 @@
     <canvas id="game" width="960" height="540" aria-label="Game view"></canvas>
   </div>
 
-  <!-- Touch controls (mobile) -->
+  <!-- Touch controls (mobile).
+       Left half of the screen is a floating movement stick that appears under
+       your thumb; the right half is drag-to-look. Buttons sit on top of both
+       and take priority for any touch that starts on one. -->
   <div id="touch" hidden>
-    <div class="stick" id="stick-move"><div class="knob"></div></div>
-    <div class="stick" id="stick-aim"><div class="knob"></div></div>
-    <button class="tbtn" id="tb-draw">DRAW</button>
-    <button class="tbtn" id="tb-braid">BRAID</button>
-    <button class="tbtn" id="tb-vent">VENT</button>
-    <button class="tbtn" id="tb-swap">SWAP</button>
+    <div class="stick" id="stick-move" hidden><div class="knob"></div></div>
+    <button class="tbtn tb-big" id="tb-draw" data-act="draw">DRAW</button>
+    <button class="tbtn tb-big" id="tb-braid" data-act="braid">BRAID</button>
+    <button class="tbtn" id="tb-vent" data-act="vent">VENT</button>
+    <button class="tbtn" id="tb-set" data-act="set">SET</button>
+    <button class="tbtn tb-sm" id="tb-swap" data-act="swap">SWAP</button>
+    <button class="tbtn tb-sm" id="tb-pause" data-act="pause">❚❚</button>
+  </div>
+  <div id="rotate-hint" hidden>
+    <p>Turn your device sideways.</p>
+    <p class="tiny">BLANKSMITH is a wide game. It will play in portrait, but not well.</p>
   </div>
 
   <!-- DOM overlay UI: real focusable controls for screen readers & keyboard -->

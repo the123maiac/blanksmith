@@ -147,48 +147,151 @@ export function init(cv) {
   addEventListener('gamepadconnected', e => { gamepadIdx = e.gamepad.index; });
   addEventListener('gamepaddisconnected', () => { gamepadIdx = null; });
 
+  // iOS: kill the gestures that would otherwise fight the game — pinch zoom,
+  // double-tap zoom, and rubber-band scrolling. Menu scroll panes are exempt,
+  // because those genuinely do need to scroll.
+  for (const ev of ['gesturestart', 'gesturechange', 'gestureend']) {
+    document.addEventListener(ev, e => e.preventDefault(), { passive: false });
+  }
+  document.addEventListener('dblclick', e => e.preventDefault(), { passive: false });
+  document.addEventListener('touchmove', e => {
+    if (e.target?.closest?.('.scroll, .cards, .menu')) return;
+    e.preventDefault();
+  }, { passive: false });
+
   initTouch();
 }
 
 // --- touch ------------------------------------------------------------------
-function initTouch() {
+//
+// Phone and tablet layout, built for a first-person game rather than the
+// top-down one this started as:
+//
+//   left half   a *floating* movement stick that appears wherever your thumb
+//               lands, so you never have to find a fixed pad by feel
+//   right half  drag to look, one-to-one, exactly like every mobile shooter
+//   buttons     drawn on top; a touch that starts on one belongs to it
+//
+// iOS is the target: there is no pointer lock on iPhone at all, so touch is not
+// a fallback here, it is the primary input and is treated as such.
+export const touchLook = { dx: 0, dy: 0 };
+let stickEl = null, knobEl = null;
+let moveId = null, moveOX = 0, moveOY = 0;
+let lookId = null, lookLX = 0, lookLY = 0;
+const btnTouches = new Map();          // touch identifier -> button element
+
+const STICK_MAX = () => Math.min(85, Math.min(innerWidth, innerHeight) * 0.17);
+
+/**
+ * Re-evaluate whether the touch layer should be showing. Called at boot and
+ * whenever the setting changes — the listeners below are bound exactly once, so
+ * this is safe to call as often as you like.
+ */
+export function refreshTouch() {
   const wrap = document.getElementById('touch');
   if (!wrap) return;
   const mode = Settings.get('touch');
-  const wants = mode === 'on' || (mode === 'auto' && matchMedia('(pointer: coarse)').matches);
+  const coarse = matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0;
+  const wants = mode === 'on' || (mode === 'auto' && coarse);
+  touch.active = wants;
   wrap.hidden = !wants;
-  if (!wants) return;
-  touch.active = true;
+  document.body.classList.toggle('touch-on', wants);
+  if (!wants) setMenuOpen(false);
+}
 
-  for (const [id, target] of [['stick-move', touch.move], ['stick-aim', touch.aim]]) {
-    const el = document.getElementById(id);
-    const knob = el.querySelector('.knob');
-    let id0 = null;
-    const start = e => { id0 = e.changedTouches[0].identifier; move(e); };
-    const move = e => {
-      for (const t of e.changedTouches) {
-        if (t.identifier !== id0) continue;
-        const r = el.getBoundingClientRect();
-        const dx = (t.clientX - (r.left + r.width / 2)) / (r.width / 2);
-        const dy = (t.clientY - (r.top + r.height / 2)) / (r.height / 2);
-        const m = Math.hypot(dx, dy) || 1, s = Math.min(1, m) / m;
-        target.x = dx * s; target.y = dy * s;
-        knob.style.transform = `translate(calc(-50% + ${target.x * 46}%), calc(-50% + ${target.y * 46}%))`;
+let touchBound = false;
+function initTouch() {
+  const wrap = document.getElementById('touch');
+  if (!wrap) return;
+  refreshTouch();
+  if (touchBound) return;
+  touchBound = true;
+
+  stickEl = document.getElementById('stick-move');
+  knobEl = stickEl?.querySelector('.knob');
+
+  const showStick = (x, y) => {
+    if (!stickEl) return;
+    stickEl.hidden = false;
+    stickEl.style.left = `${x}px`;
+    stickEl.style.top = `${y}px`;
+    if (knobEl) knobEl.style.transform = 'translate(-50%,-50%)';
+  };
+  const hideStick = () => {
+    if (stickEl) stickEl.hidden = true;
+    touch.move.x = 0; touch.move.y = 0;
+  };
+
+  wrap.addEventListener('touchstart', e => {
+    for (const t of e.changedTouches) {
+      const btn = t.target?.closest?.('.tbtn');
+      if (btn) {
+        btnTouches.set(t.identifier, btn);
+        btn.classList.add('down');
+        const act = btn.dataset.act;
+        if (act === 'pause') touch.buttons.add('pause');
+        else touch.buttons.add(act);
+        continue;
       }
-      e.preventDefault();
-    };
-    const end = () => { id0 = null; target.x = 0; target.y = 0; knob.style.transform = 'translate(-50%,-50%)'; };
-    el.addEventListener('touchstart', start, { passive: false });
-    el.addEventListener('touchmove', move, { passive: false });
-    el.addEventListener('touchend', end);
-    el.addEventListener('touchcancel', end);
-  }
-  for (const [id, act] of [['tb-draw', 'draw'], ['tb-braid', 'braid'], ['tb-vent', 'vent'], ['tb-swap', 'swap']]) {
-    const el = document.getElementById(id);
-    if (!el) continue;
-    el.addEventListener('touchstart', e => { touch.buttons.add(act); e.preventDefault(); }, { passive: false });
-    el.addEventListener('touchend', () => touch.buttons.delete(act));
-    el.addEventListener('touchcancel', () => touch.buttons.delete(act));
+      // Which half? Left drives movement, right drives look.
+      if (t.clientX < innerWidth * 0.5) {
+        if (moveId !== null) continue;
+        moveId = t.identifier; moveOX = t.clientX; moveOY = t.clientY;
+        showStick(t.clientX, t.clientY);
+      } else {
+        if (lookId !== null) continue;
+        lookId = t.identifier; lookLX = t.clientX; lookLY = t.clientY;
+      }
+    }
+    e.preventDefault();
+  }, { passive: false });
+
+  wrap.addEventListener('touchmove', e => {
+    for (const t of e.changedTouches) {
+      if (t.identifier === moveId) {
+        const max = STICK_MAX();
+        let dx = t.clientX - moveOX, dy = t.clientY - moveOY;
+        const m = Math.hypot(dx, dy);
+        if (m > max) { dx = dx / m * max; dy = dy / m * max; }
+        touch.move.x = dx / max;
+        touch.move.y = dy / max;
+        if (knobEl) knobEl.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
+      } else if (t.identifier === lookId) {
+        touchLook.dx += t.clientX - lookLX;
+        touchLook.dy += t.clientY - lookLY;
+        lookLX = t.clientX; lookLY = t.clientY;
+      }
+    }
+    e.preventDefault();
+  }, { passive: false });
+
+  const endTouch = e => {
+    for (const t of e.changedTouches) {
+      const btn = btnTouches.get(t.identifier);
+      if (btn) {
+        btn.classList.remove('down');
+        touch.buttons.delete(btn.dataset.act);
+        btnTouches.delete(t.identifier);
+        continue;
+      }
+      if (t.identifier === moveId) { moveId = null; hideStick(); }
+      if (t.identifier === lookId) lookId = null;
+    }
+  };
+  wrap.addEventListener('touchend', endTouch);
+  wrap.addEventListener('touchcancel', endTouch);
+}
+
+/** Menus must be tappable, so the touch layer stands down while one is open. */
+export function setMenuOpen(open) {
+  document.body.classList.toggle('menu-open', !!open);
+  if (open) {
+    moveId = lookId = null;
+    touch.move.x = touch.move.y = 0;
+    touch.buttons.clear();
+    for (const b of btnTouches.values()) b.classList.remove('down');
+    btnTouches.clear();
+    if (stickEl) stickEl.hidden = true;
   }
 }
 
@@ -360,10 +463,14 @@ export function lookDelta(dt = 0) {
     dx += pad.rx * gs;
     dy += pad.ry * gs * inv;
   }
-  if (touch.aim.x || touch.aim.y) {
-    const ts = Settings.get('sensitivity') * 2.2 * dt;
-    dx += touch.aim.x * ts;
-    dy += touch.aim.y * ts * inv;
+  // Drag-to-look, scaled into the virtual screen so a swipe turns you the same
+  // amount on a phone as on a tablet.
+  if (touchLook.dx || touchLook.dy) {
+    const k = canvas ? canvas.width / Math.max(1, canvas.getBoundingClientRect().width) : 1;
+    const ts = Settings.get('sensitivity') * 0.0026 * k;
+    dx += touchLook.dx * ts;
+    dy += touchLook.dy * ts * inv;
+    touchLook.dx = 0; touchLook.dy = 0;
   }
   if (dt > 0) {
     const ks = Settings.get('sensitivity') * 2.4 * dt;

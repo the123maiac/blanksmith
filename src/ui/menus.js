@@ -6,6 +6,7 @@ import { G } from '../game/state.js';
 import * as Run from '../game/run.js';
 import * as Prog from '../game/progression.js';
 import * as Settings from '../core/settings.js';
+import * as Input from '../core/input.js';
 import * as Palette from '../render/palette.js';
 import * as Audio from '../audio/audio.js';
 import * as Music from '../audio/music.js';
@@ -31,6 +32,7 @@ export function show(id, push = true) {
   if (!el) return;
   document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
   el.classList.add('active');
+  Input.setMenuOpen(true);
   if (push && current !== id) stack.push(current);
   current = id;
   const first = el.querySelector('button, select, input');
@@ -39,6 +41,7 @@ export function show(id, push = true) {
 export function hideAll() {
   document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
   current = '';
+  Input.setMenuOpen(false);
 }
 export const isOpen = () => !!document.querySelector('.screen.active');
 function back() {

@@ -124,6 +124,24 @@ map is a decision tool rather than a record.
 
 The canvas carries as much UI as the HUD does:
 
+### Touch (iPhone and iPad)
+
+There is no pointer lock on iOS, so on a phone touch is not a fallback — it is
+the input. The layout is the mobile-shooter standard, adopted because it is
+standard and therefore already in the player's hands:
+
+| Region | Role |
+|---|---|
+| Left half | A **floating** movement stick that materialises wherever the thumb lands. Fixed pads have to be found by feel; a floating one never does. |
+| Right half | Drag to look, one-to-one, scaled into the virtual screen so a swipe turns you the same amount on a 6" phone and a 13" iPad. |
+| Buttons | DRAW, BRAID, VENT, SET, SWAP, pause — arranged as an arc into the bottom-right corner where the thumb rests, and **owning any touch that starts on them** so firing never steals the camera. |
+
+Everything is tracked per touch identifier, so moving, looking and firing
+simultaneously is three fingers and works. Button hit targets stay above 44 pt at
+every tested size, safe-area insets keep them off the notch and the home
+indicator, and the touch layer stands down entirely while a menu is open so a tap
+on "Resume" is never eaten by the look zone.
+
 ### Looking around is a first-class design problem
 
 A browser game cannot assume pointer lock. Embedded panels and iframes without
